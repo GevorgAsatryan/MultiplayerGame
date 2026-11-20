@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/Solution Items/" />
+  <Project Path="Client/Client.csproj" Id="3ac094de-1308-4e19-904d-50e6151df266" />
+  <Project Path="Sever/Sever.csproj" Id="44aa9127-7309-4451-9b85-cf69090dc2f5" />
+</Solution>
