@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Options;
 using Microsoft.VisualBasic.FileIO;
 using System;
+using System.Diagnostics;
 using System.Text;
 
 namespace Client
@@ -18,44 +19,26 @@ namespace Client
 
             using var cancellationToken = new CancellationTokenSource();
 
-            var game = true;
+            bool hasPair = false;
 
             Console.WriteLine("Enter Username");
             string username = Console.ReadLine();
 
-            User user = new User(username);
+            Player user = new Player(username);
 
 
-            connection.On<bool, int>("CheckAnswer", async (checkedAnswer, score) =>
+            connection.On<bool, int>("ShowScore", async (checkedAnswer, score) =>
             {
                 if (checkedAnswer == true)
                 {
                     Console.WriteLine($"Correct. Your Score: {score}");
                 }
-                else
-                {
-                    Console.WriteLine("Incorrect. Game Over. Thank you.");
-                    game = false;
-                    Console.WriteLine("Enter 1 to start again");
-                    Console.WriteLine("Enter 2 to finish");
-
-                    var answer = int.Parse(Console.ReadLine());
-                    if (answer == 1)
-                    {
-                        await connection.InvokeAsync("CleanUserData", user);
-                        await connection.InvokeAsync<bool>("RequestQuestion", user);
-                    }
-                    else
-                    {
-                        cancellationToken.Cancel();
-                    }
-                }
             });
 
-            connection.On<int>("GameFinished", async (score) =>
+            
+            connection.On<string>("GameFinished", async (message) =>
             {
-                Console.WriteLine("You Won");
-                Console.WriteLine($"Score: {score}");
+                Console.WriteLine(message);
                 Console.WriteLine();
                 Console.WriteLine("Enter 1 to start again");
                 Console.WriteLine("Enter 2 to finish");
@@ -63,16 +46,15 @@ namespace Client
                 var answer = int.Parse(Console.ReadLine());
                 if (answer == 1)
                 {
-                    await connection.InvokeAsync("CleanUserData", user);
-                    await connection.InvokeAsync<bool>("RequestQuestion", user);
+                    await connection.InvokeAsync("StartAgain", user);
                 }
                 else
                 {
                     cancellationToken.Cancel();
                 }
-                
 
             });
+
 
             connection.On<string, List<string>>("ShowQuestion", async (questionText, options) =>
             {
@@ -88,6 +70,24 @@ namespace Client
                 await connection.InvokeAsync<bool>("SendAndCheckAnswer", user, answer);
             });
 
+            connection.On<string>("WhoWon", async (message) =>
+            {
+                Console.WriteLine(message);
+                Console.WriteLine();
+                Console.WriteLine("Enter 1 to start again");
+                Console.WriteLine("Enter 2 to finish");
+
+                var answer = int.Parse(Console.ReadLine());
+                if (answer == 1)
+                {
+                    await connection.InvokeAsync("StartAgain", user);
+                }
+                else
+                {
+                    cancellationToken.Cancel();
+                }
+            });
+
             connection.On<string>("UserWarning", async (warning) =>
             {
                 Console.WriteLine($"{warning}");
@@ -95,28 +95,60 @@ namespace Client
                 Console.WriteLine("Enter Username");
                 username = Console.ReadLine();
 
-                user = new User(username);
+                user = new Player(username);
 
                 var isRegistered = await connection.InvokeAsync<bool>("RegisterUser", user);
 
                 if (isRegistered)
                 {
-                    await connection.InvokeAsync("RequestQuestion", user);
+                    var hasPair = await connection.InvokeAsync<bool>("FindPair", user);
+                    if (hasPair)
+                    {
+                        await connection.InvokeAsync("RequestQuestion", user);
+                    }
                 }
 
             });
 
+            connection.On<string>("PairFound", async (message) =>
+            {
+                Console.WriteLine($"{message}");
+
+            });
+            connection.On<string>("PairLookUp", async (message) =>
+            {
+                Console.WriteLine($"{message}");
+
+            });
+           
+            //connection.On<string>("PairNotFound", async (message) =>
+            //{
+            //    Console.WriteLine($"{message}");
+
+            //    Console.WriteLine("Enter 1 to try again");
+            //    Console.WriteLine("Enter 2 to exit");
+
+            //    int answer = int.Parse(Console.ReadLine());
+                
+            //    switch(answer)
+            //    {
+            //        case 1:
+            //            hasPair = await connection.InvokeAsync<bool>("FindPair", user);
+            //            break;
+            //        case 2:
+            //            cancellationToken.Cancel();
+            //            break;
+            //    }
+            //});
+          
+
             Console.WriteLine("Connecting to server...");
             await connection.StartAsync();
             Console.WriteLine("Connected successfully!");
+            Console.WriteLine(connection.ConnectionId);
 
 
             var isRegistered = await connection.InvokeAsync<bool>("RegisterUser", user);
-
-            if (isRegistered)
-            {
-                await connection.InvokeAsync("RequestQuestion", user);
-            }
 
             try
             {
