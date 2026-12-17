@@ -1,0 +1,59 @@
+/* Shared by the player page and the admin page: language switch, tooltips, help dialog, fonts for hy/ru. */
+:lang(hy) body, :lang(hy) input, :lang(hy) select, :lang(hy) textarea, :lang(hy) button { font-family: "Noto Sans Armenian", "Sylfaen", "Instrument Sans", system-ui, sans-serif; }
+:lang(ru) body, :lang(ru) input, :lang(ru) select, :lang(ru) textarea, :lang(ru) button { font-family: "Noto Sans", "Instrument Sans", system-ui, sans-serif; }
+:lang(hy) h1, :lang(hy) h2, :lang(hy) h3, :lang(hy) .brand, :lang(hy) .btn, :lang(hy) .qnum, :lang(hy) .pname, :lang(hy) .tab, :lang(hy) .pill, :lang(hy) .badge, :lang(hy) .fuse span { font-family: "Noto Sans Armenian", "Sylfaen", sans-serif; }
+:lang(ru) h1, :lang(ru) h2, :lang(ru) h3, :lang(ru) .brand, :lang(ru) .btn, :lang(ru) .qnum, :lang(ru) .pname, :lang(ru) .tab, :lang(ru) .pill, :lang(ru) .badge, :lang(ru) .fuse span { font-family: "Noto Sans", sans-serif; }
+:lang(hy) h1, :lang(ru) h1 { letter-spacing: 0; line-height: 1.1; }
+:lang(hy) .result h1, :lang(ru) .result h1 { font-size: clamp(40px, 9vw, 68px); }
+
+.topbar { flex-wrap: wrap; gap: 10px; }
+.topright { flex-wrap: wrap; justify-content: flex-end; }
+
+/* language switch */
+.lang { display: inline-flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--paper); box-shadow: 2px 2px 0 var(--ink); }
+.lang button { cursor: pointer; border: 0; background: transparent; color: var(--ink); font: 800 12px "Bricolage Grotesque", sans-serif; padding: 6px 10px; letter-spacing: .02em; }
+.lang button + button { border-left: 2px solid var(--ink); }
+.lang button[aria-pressed="true"] { background: var(--sun); }
+.lang button:hover:not([aria-pressed="true"]) { background: #fff3c4; }
+.lang button:focus-visible { outline: 3px solid var(--stage); outline-offset: -3px; }
+
+/* small round icon buttons in the top bar */
+.iconbtn { cursor: pointer; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font: 800 15px "Bricolage Grotesque", sans-serif; box-shadow: 2px 2px 0 var(--ink); padding: 0; }
+.iconbtn:hover { background: #fff3c4; }
+.iconbtn:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.iconbtn[aria-pressed="false"] { opacity: .6; }
+
+/* "?" tooltips next to labels */
+.tip { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 6px; vertical-align: middle; border-radius: 50%; background: var(--sky); border: 2px solid var(--ink); font: 800 12px "Bricolage Grotesque", sans-serif; cursor: help; color: var(--ink); }
+.tip::after { content: attr(data-tip); position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: min(300px, 78vw); padding: 10px 12px; border-radius: 12px; background: var(--ink); color: var(--paper); font: 500 13px/1.45 "Instrument Sans", system-ui, sans-serif; text-align: left; white-space: normal; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.tip:hover::after, .tip:focus::after, .tip:focus-within::after { opacity: 1; }
+.tip:focus-visible { outline: 3px solid var(--sun); }
+label .tip { margin-bottom: 2px; }
+dialog .tip::after { left: 0; transform: none; }
+
+/* helper notes */
+.note { display: flex; gap: 10px; align-items: flex-start; background: #fff7d6; border: 2px dashed var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 14px; line-height: 1.45; color: var(--ink); margin: 14px 0 0; }
+.note b { flex: none; }
+.warn { color: #9a4b00; font-weight: 600; font-size: 14px; margin: 8px 0 0; }
+details.how { margin-top: 16px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; padding: 0; }
+details.how summary { cursor: pointer; padding: 10px 14px; font-weight: 700; list-style: none; }
+details.how summary::before { content: "▸ "; }
+details.how[open] summary::before { content: "▾ "; }
+details.how ol { margin: 0; padding: 0 18px 12px 38px; color: var(--muted); line-height: 1.55; }
+
+/* dialogs (admin forms and the player help) */
+dialog { border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0; width: min(600px, 94vw); background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: rgba(15,18,53,.65); }
+dialog form, dialog .dlg { padding: clamp(20px, 4vw, 30px); max-height: 90vh; overflow: auto; }
+dialog h2 { font-size: 26px; margin-bottom: 18px; }
+dialog ol { padding-left: 22px; line-height: 1.6; }
+dialog ol li { margin-bottom: 8px; }
+.foot { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+.foot .btn { flex: none; margin-top: 0; }
+
+@media (max-width: 560px) {
+  .topbar { padding-top: 14px; }
+  .brand { font-size: 19px; }
+  .tip::after { left: auto; right: -10px; transform: none; }
+}
+.note[hidden], .warn[hidden] { display: none; }

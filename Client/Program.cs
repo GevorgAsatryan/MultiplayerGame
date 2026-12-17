@@ -23,9 +23,12 @@ namespace Client
 
             Console.WriteLine("Enter Username");
             string username = Console.ReadLine();
+            string email = Console.ReadLine();
+            string password = Console.ReadLine();
 
             Player user = new Player(username);
 
+            
 
             connection.On<bool, int>("ShowScore", async (checkedAnswer, score) =>
             {
@@ -56,18 +59,79 @@ namespace Client
             });
 
 
-            connection.On<string, List<string>>("ShowQuestion", async (questionText, options) =>
+            connection.On<string, List<string>, int>("ShowQuestion", async (questionText, options, time) =>
             {
+                bool isTimeout = false;
+                string? answer = "";
                 Console.WriteLine($"Question: {questionText}");
                 for (int i = 0; i < options.Count; i++)
                 {
                     Console.WriteLine($"{options[i]}");
                 }
 
-                Console.WriteLine("Enter your answer.");
-                string answer = Console.ReadLine();
+                Console.WriteLine("Enter your answer. (a,b,c,d)");
 
-                await connection.InvokeAsync<bool>("SendAndCheckAnswer", user, answer);
+                int timerLine = Console.CursorTop;
+                Console.WriteLine();
+                Console.Write("Your answer: ");
+
+                using var cts = new CancellationTokenSource();
+
+                Task countdownTask = Task.Run(async () =>
+                {
+                    try
+                    {
+                        for (int i = time; i > 0; i--)
+                        {
+                            int left = Console.CursorLeft;
+                            int top = Console.CursorTop;
+                            Console.SetCursorPosition(0, timerLine);
+                            Console.Write($"Time left: {i}s   ");
+                            Console.SetCursorPosition(left, top);
+
+                            await Task.Delay(1000, cts.Token);
+                        }
+                        isTimeout = true;
+                    }
+                    catch (TaskCanceledException)
+                    {
+                        
+                    }
+                }, cts.Token);
+
+                while(!isTimeout)
+                {
+                    if (Console.KeyAvailable)
+                    {
+                        var key = Console.ReadKey(intercept: true);
+                        if (key.Key == ConsoleKey.Enter)
+                        {
+                            Console.WriteLine();
+                            cts.Cancel();
+                            break;
+                        }
+                        else if (key.Key == ConsoleKey.Backspace && answer.Length > 0)
+                        {
+                            answer = answer[..^1];
+                            Console.Write("\b \b");
+                        }
+                        else if (!char.IsControl(key.KeyChar))
+                        {
+                            answer += key.KeyChar;
+                            Console.Write(key.KeyChar);
+                        }
+                    }
+                    await Task.Delay(50);
+                }
+                if (!isTimeout)
+                {
+                    await connection.InvokeAsync<bool>("SendAndCheckAnswer", user, answer);
+                }
+                else
+                {
+                    Console.WriteLine("Timed out.");
+                    await connection.InvokeAsync<bool>("SendAndCheckAnswer", user, "Timeout");
+                }
             });
 
             connection.On<string>("WhoWon", async (message) =>
@@ -120,7 +184,7 @@ namespace Client
                 Console.WriteLine($"{message}");
 
             });
-           
+            
             //connection.On<string>("PairNotFound", async (message) =>
             //{
             //    Console.WriteLine($"{message}");
@@ -129,7 +193,7 @@ namespace Client
             //    Console.WriteLine("Enter 2 to exit");
 
             //    int answer = int.Parse(Console.ReadLine());
-                
+
             //    switch(answer)
             //    {
             //        case 1:
@@ -140,7 +204,7 @@ namespace Client
             //            break;
             //    }
             //});
-          
+
 
             Console.WriteLine("Connecting to server...");
             await connection.StartAsync();
@@ -148,7 +212,7 @@ namespace Client
             Console.WriteLine(connection.ConnectionId);
 
 
-            var isRegistered = await connection.InvokeAsync<bool>("RegisterUser", user);
+            var isRegistered = await connection.InvokeAsync<bool>("Register", username, email, password);
 
             try
             {

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Duel Quiz · Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Armenian:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/extras.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="mark">?!</span>Duel Quiz <span class="tag" data-i18n="a.tag">Admin</span></div>
+    <div class="topright">
+      <div id="langSwitch" class="lang"></div>
+      <div id="conn" class="conn off"><span class="dot"></span><span id="connText" data-i18n="a.signedout">Signed out</span></div>
+      <button class="btn ghost small" id="logoutBtn" type="button" hidden data-i18n="a.logout">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- SIGN IN -->
+    <section id="screen-login" class="screen active">
+      <div class="card hero">
+        <h1 class="admin-h" data-i18n="a.login.title">Admin sign in.</h1>
+        <p class="sub" data-i18n="a.login.sub">Create quizzes and manage their questions.</p>
+        <form id="loginForm" autocomplete="off">
+          <div class="field"><label for="loginEmail" data-i18n="common.email">Email</label><input id="loginEmail" type="email" required /></div>
+          <div class="field"><label for="loginPassword" data-i18n="common.password">Password</label><input id="loginPassword" type="password" required /></div>
+          <p id="loginError" class="error" hidden></p>
+          <p id="loginOk" class="okmsg" hidden></p>
+          <button class="btn primary" id="loginBtn" type="submit" data-i18n="a.signin">Sign in</button>
+        </form>
+        <p class="switch"><span data-i18n="a.noaccount">No admin account yet?</span> <button class="link" id="toRegister" type="button" data-i18n="a.createone">Create one</button></p>
+      </div>
+    </section>
+
+    <!-- REGISTER -->
+    <section id="screen-register" class="screen">
+      <div class="card hero">
+        <h1 class="admin-h" data-i18n="a.reg.title">New admin.</h1>
+        <p class="sub" data-i18n="a.reg.sub">Registers a user in the Admin role.</p>
+        <form id="registerForm" autocomplete="off">
+          <div class="field"><label for="regUsername" data-i18n="common.username">Username</label><input id="regUsername" required /></div>
+          <div class="field"><label for="regEmail" data-i18n="common.email">Email</label><input id="regEmail" type="email" required /></div>
+          <div class="field"><label for="regPassword" data-i18n="common.password">Password</label><input id="regPassword" type="password" required /></div>
+          <p id="registerError" class="error" hidden></p>
+          <button class="btn primary" id="registerBtn" type="submit" data-i18n="a.reg.btn">Create admin</button>
+        </form>
+        <p class="switch"><span data-i18n="a.haveone">Already have one?</span> <button class="link" id="toLogin" type="button" data-i18n="a.signin">Sign in</button></p>
+      </div>
+    </section>
+
+    <!-- QUIZ LIST -->
+    <section id="screen-quizzes" class="screen">
+      <div class="card">
+        <div class="panel-head">
+          <h2 data-i18n="a.quizzes">Quizzes</h2>
+          <div class="actions">
+            <button class="btn small" id="scanBtn" type="button" data-i18n="a.find">Find quizzes</button>
+            <button class="btn small" id="newQuizBtn" type="button" style="background:var(--sun)" data-i18n="a.newquiz">+ New quiz</button>
+          </div>
+        </div>
+        <div id="quizList"></div>
+        <details class="how" id="gettingStarted" open>
+          <summary data-i18n="a.gs.title">Getting started</summary>
+          <ol>
+            <li data-i18n="a.gs.1">Press “New quiz”, give it a topic and pick the dates.</li>
+            <li data-i18n="a.gs.2">Open it and add questions: multiple choice or typed answers.</li>
+            <li data-i18n="a.gs.3">Players see it on their page, register, and play when it starts. Watch the results here.</li>
+          </ol>
+        </details>
+        <hr class="dash" />
+        <div class="openrow">
+          <div><label for="openId" data-i18n="a.openbyid">Open a quiz by ID</label><input id="openId" type="number" min="1" placeholder="3" /></div>
+          <button class="btn small" id="openBtn" type="button" data-i18n="a.open">Open</button>
+        </div>
+        <p class="hint" data-i18n="a.listhint">The server has no “list quizzes” endpoint, so this browser remembers the quizzes you create or open. “Find quizzes” checks IDs 1–60.</p>
+      </div>
+    </section>
+
+    <!-- QUIZ DETAIL -->
+    <section id="screen-quiz" class="screen">
+      <div class="card">
+        <div class="panel-head">
+          <div>
+            <button class="link" id="backBtn" type="button" data-i18n="a.back">← All quizzes</button>
+            <h2 id="quizTopic" style="margin-top:8px"></h2>
+            <div class="meta" id="quizMeta"></div>
+            <span id="quizStatus" class="pill"></span>
+          </div>
+          <div class="actions">
+            <button class="btn small" id="editQuizBtn" type="button" data-i18n="a.editquiz">Edit quiz</button>
+            <button class="btn small danger" id="deleteQuizBtn" type="button" data-i18n="a.deletequiz">Delete quiz</button>
+          </div>
+        </div>
+        <p id="lockNote" class="note" hidden><b>🔒</b><span data-i18n="a.locked">This quiz has ended. It can no longer be edited or deleted.</span></p>
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab on" id="tabQ" role="tab" data-tab="q" data-i18n="a.tab.questions">Questions</button>
+          <button type="button" class="tab" id="tabR" role="tab" data-tab="r"><span data-i18n="a.res.title">Results</span> <span id="resBadge" class="tabbadge" hidden></span></button>
+        </div>
+        <div id="qPanel">
+        <div class="panel-head">
+          <h2 id="qCount" style="font-size:22px"></h2>
+          <button class="btn small" id="addQuestionBtn" type="button" style="background:var(--sun)" data-i18n="a.addq">+ Add question</button>
+        </div>
+        <div class="chips" id="qFilter" role="group">
+          <button type="button" class="chip on" data-filter="all" data-i18n="a.filter.all">All</button>
+          <button type="button" class="chip" data-filter="regular" data-i18n="a.filter.regular">Regular</button>
+          <button type="button" class="chip" data-filter="extra" data-i18n="a.filter.extra">Additional</button>
+        </div>
+        <div id="questionList"></div>
+        </div>
+
+      <!-- RESULTS (GET Admin/quizzes/{id}/results) -->
+      <div id="resultsCard" hidden>
+        <div class="panel-head">
+          <h2 data-i18n="a.res.title">Results</h2>
+          <div class="actions">
+            <label class="switchline"><input type="checkbox" id="resLive" /> <span data-i18n="a.res.live">Auto-refresh</span></label>
+            <button class="btn small" id="resRefresh" type="button" data-i18n="a.res.refresh">Refresh</button>
+          </div>
+        </div>
+        <div class="meta" id="resUpdated"></div>
+        <div id="resBody"></div>
+      </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- quiz dialog -->
+  <dialog id="quizDlg">
+    <form id="quizForm" novalidate>
+      <h2 id="quizDlgTitle" data-i18n="a.qd.new">New quiz</h2>
+      <div class="field"><label for="zTopic" data-i18n="a.topic">Topic</label><input id="zTopic" maxlength="200" required /></div>
+      <div class="field"><label for="zReg"><span data-i18n="a.reg">Registration opens</span><span class="tip" tabindex="0" data-i18n-tip="a.tip.reg">?</span></label><input id="zReg" type="datetime-local" /></div>
+      <div class="two">
+        <div class="field"><label for="zStart"><span data-i18n="a.starts">Starts</span><span class="tip" tabindex="0" data-i18n-tip="a.tip.start">?</span></label><input id="zStart" type="datetime-local" required /></div>
+        <div class="field"><label for="zEnd"><span data-i18n="a.endsl">Ends</span><span class="tip" tabindex="0" data-i18n-tip="a.tip.end">?</span></label><input id="zEnd" type="datetime-local" required /></div>
+      </div>
+      <div class="field">
+        <label data-i18n="a.quick">Quick set</label>
+        <div class="chips">
+          <button type="button" class="chip" data-start="5" data-i18n="a.q.now5">Start in 5 min</button>
+          <button type="button" class="chip" data-start="60" data-i18n="a.q.now1h">Start in 1 h</button>
+          <button type="button" class="chip" data-start="tom" data-i18n="a.q.tom">Tomorrow 18:00</button>
+        </div>
+        <div class="chips" style="margin-top:8px">
+          <button type="button" class="chip" data-len="60" data-i18n="a.q.d1h">Lasts 1 h</button>
+          <button type="button" class="chip" data-len="1440" data-i18n="a.q.d1d">Lasts 1 day</button>
+          <button type="button" class="chip" data-len="10080" data-i18n="a.q.d1w">Lasts 1 week</button>
+        </div>
+      </div>
+      <p id="quizWarn" class="warn" hidden></p>
+      <p id="quizError" class="error" hidden></p>
+      <div class="foot">
+        <button class="btn ghost small" type="button" data-close="quizDlg" data-i18n="common.cancel">Cancel</button>
+        <button class="btn small" id="quizSave" type="submit" style="background:var(--sun)" data-i18n="common.save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- question dialog -->
+  <dialog id="questionDlg">
+    <form id="questionForm" novalidate>
+      <h2 id="questionDlgTitle" data-i18n="a.qdlg.new">Add question</h2>
+      <div class="field"><label for="fText" data-i18n="a.question">Question</label><textarea id="fText" maxlength="500" required></textarea>
+        <div class="hint" id="fTextCount" style="text-align:right"></div></div>
+      <div class="two">
+        <div class="field"><label for="fType" data-i18n="a.type">Type</label>
+          <select id="fType"><option value="0" data-i18n="a.type.choice">Multiple choice</option><option value="1" data-i18n="a.type.text">Text answer</option></select></div>
+        <div class="field"><label for="fTime"><span data-i18n="a.timelimit">Time limit (seconds)</span><span class="tip" tabindex="0" data-i18n-tip="a.tip.time">?</span></label><input id="fTime" type="number" min="3" max="300" value="15" /></div>
+      </div>
+      <div class="field"><label for="fAdditional"><span data-i18n="a.kind">Question kind</span><span class="tip" tabindex="0" data-i18n-tip="a.tip.kind">?</span></label>
+        <select id="fAdditional"><option value="0" data-i18n="a.kind.regular">Regular — asked in the quiz</option><option value="1" data-i18n="a.kind.extra">Additional — only for tie-breaks</option></select></div>
+      <div id="choiceBox" class="field">
+        <label><span data-i18n="a.options">Options — tick the correct one</span><span class="tip" tabindex="0" data-i18n-tip="a.tip.options">?</span></label>
+        <div id="optList"></div>
+        <button class="btn ghost small" id="addOptBtn" type="button" data-i18n="a.addopt">+ Add option</button>
+      </div>
+      <div id="textBox" class="field" hidden>
+        <label for="fCorrect"><span data-i18n="a.correctlabel">Correct answer</span><span class="tip" tabindex="0" data-i18n-tip="a.tip.text">?</span></label>
+        <input id="fCorrect" maxlength="200" />
+      </div>
+      <p id="questionError" class="error" hidden></p>
+      <div class="foot">
+        <button class="btn ghost small" type="button" data-close="questionDlg" data-i18n="common.cancel">Cancel</button>
+        <button class="btn small" id="questionSave" type="submit" style="background:var(--sun)" data-i18n="common.save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="js/i18n.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

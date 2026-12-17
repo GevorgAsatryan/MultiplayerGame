@@ -1,0 +1,77 @@
+/* Player UI additions. Base look comes from style.css. */
+[hidden] { display: none !important; }
+body.win .userchip, body.win .userchip .link { color: var(--ink); }
+.topright { display: flex; align-items: center; gap: 12px; }
+.userchip { display: flex; align-items: center; gap: 10px; color: var(--paper); font-weight: 600; font-size: 15px; }
+.link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; color: var(--stage); }
+.userchip .link { color: var(--sun); }
+main { max-width: 860px; }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 22px; }
+.tab { flex: 1; cursor: pointer; padding: 11px; font: 800 16px "Bricolage Grotesque", sans-serif; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 12px; }
+.tab[aria-selected="true"] { background: var(--sun); box-shadow: 3px 3px 0 var(--ink); }
+.field { margin-bottom: 16px; }
+.okmsg { color: #0b7a59; font-weight: 600; font-size: 15px; margin: 10px 0 0; }
+.hero h1.t { font-size: clamp(30px, 6vw, 44px); }
+
+.btn.small { width: auto; margin: 0; padding: 8px 16px; font-size: 15px; border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); }
+.btn.sun { background: var(--sun); }
+.btn.mint { background: var(--mint); }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.panel-head h2 { font-size: clamp(26px, 5vw, 34px); }
+
+.quiz-card { border: 2px solid var(--ink); border-radius: 18px; background: #fff; padding: 16px 18px; margin-bottom: 14px; box-shadow: 4px 4px 0 var(--ink); display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.quiz-card .info { min-width: 0; flex: 1 1 260px; }
+.quiz-card h3 { margin: 0 0 6px; font: 800 20px "Bricolage Grotesque", sans-serif; }
+.quiz-card .when { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.pill { display: inline-block; font: 800 12px "Bricolage Grotesque", sans-serif; border: 2px solid var(--ink); border-radius: 999px; padding: 1px 10px; margin-bottom: 8px; background: var(--sky); }
+.pill.live { background: var(--mint); } .pill.soon { background: var(--sun); } .pill.closed { background: #ddd; }
+.empty { text-align: center; color: var(--muted); padding: 30px 8px; }
+
+.plist { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 6px 0 4px; }
+.pchip { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 14px 4px 5px; font-weight: 600; }
+.pchip .avatar { width: 30px; height: 30px; font-size: 14px; border-radius: 10px; box-shadow: none; }
+.pchip.me { background: var(--sun); }
+.room { color: var(--muted); font-size: 15px; margin: 4px 0 18px; }
+.lobby-actions { display: flex; gap: 12px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+.lobby-actions .btn { width: auto; margin: 0; flex: none; }
+
+.textans { display: flex; gap: 12px; }
+.textans input { flex: 1; font-size: 20px; }
+.textans .btn { margin: 0; width: auto; flex: none; }
+.topic-label { font-weight: 800; text-align: right; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+table.standings { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin: 14px 0 4px; text-align: left; }
+.standings th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 0 12px; }
+.standings td { background: #fff; padding: 10px 12px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); font-weight: 600; }
+.standings td:first-child { border-left: 2px solid var(--ink); border-radius: 12px 0 0 12px; width: 52px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; }
+.standings td:last-child { border-right: 2px solid var(--ink); border-radius: 0 12px 12px 0; text-align: right; }
+.standings tr.me td { background: var(--sun); }
+.standings tr.win td { background: var(--mint); }
+.waiting-icon { font-size: 64px; line-height: 1; margin-bottom: 8px; }
+.result .standings-wrap { text-align: left; margin-top: 18px; }
+.result .row { justify-content: center; }
+.result .row .btn { flex: none; width: auto; padding-left: 28px; padding-right: 28px; }
+
+@media (max-width: 560px) { .textans { flex-direction: column; } .textans .btn { width: 100%; } }
+
+/* ---- additions: friendlier player UI ---- */
+.refreshbox { display: flex; align-items: center; gap: 10px; }
+.refreshbox .sub { margin: 0; font-size: 13px; }
+.quiz-card .actions { display: flex; gap: 10px; align-items: center; }
+.btn.cal { background: #fff; padding: 8px 11px; }
+.pill.reg { background: var(--mint); }
+.streak { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: var(--coral); border: 2px solid var(--ink); color: var(--ink); font: 800 12px "Bricolage Grotesque", sans-serif; animation: pop .35s; }
+@keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.badge-extra { margin-left: 10px; padding: 1px 10px; border-radius: 999px; background: var(--coral); border: 2px solid var(--ink); font: 800 12px "Bricolage Grotesque", sans-serif; color: var(--ink); }
+.keyhint { text-align: center; color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+.opt.good:disabled { background: var(--mint); opacity: 1; }
+.opt.bad:disabled { background: #ffb3ab; opacity: 1; }
+.opt.good:disabled::after { content: "✓"; margin-left: auto; font-weight: 800; }
+.opt.bad:disabled::after { content: "✗"; margin-left: auto; font-weight: 800; }
+.accuracy { color: var(--ink); opacity: .75; font-size: 15px; margin-top: 6px; }
+.lobby-actions + .note { justify-content: center; text-align: left; }
+.avatar.c0 { background: var(--coral); } .avatar.c1 { background: var(--sun); } .avatar.c2 { background: var(--mint); } .avatar.c3 { background: var(--sky); }
+.result .row { flex-wrap: wrap; }
+body.win .accuracy { opacity: .9; }
+@media (max-width: 560px) { .topright { gap: 8px; } .conn { font-size: 12px; padding: 4px 9px; } .refreshbox .sub { display: none; } }
