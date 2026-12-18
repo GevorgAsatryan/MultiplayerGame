@@ -2,20 +2,20 @@
 {
     public class Player
     {
-        public int Score = 0;
+        public string UserId { get; set; }
         public string Username { get; set; }
-        public Dictionary<int, string> Answers { get; set; }
-        public int CurrentQuestion = 0;
-        public bool HasPair = false;
+
+        public int QuizId { get; set; }
+        public string GroupName { get; set; }
         public string ConnectionID { get; set; }
-        public string? GroupName { get; set; }
-        public bool HasFinished => IsLost || IsWon;
-        public bool IsLost = false;
-        public bool IsWon = false;
-        public Player(string username)
-        {
-            Username = username;
-            Answers = new Dictionary<int, string>();
-        }
+
+        public int Score { get; set; } = 0;
+
+        public Dictionary<int, string> Answers { get; set; }
+            = new Dictionary<int, string>();
+
+        public int CurrentQuestion { get; set; }
+
+        public bool IsFinished { get; set; } = false;
     }
 }

@@ -1,6 +1,10 @@
-﻿using Microsoft.AspNetCore.SignalR;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Sever.Services;
 using System.ComponentModel;
+using System.Net.NetworkInformation;
 using System.Text.Json;
 
 namespace Sever
@@ -8,259 +12,448 @@ namespace Sever
     public class QuestionsGame : Hub
     {
         private static readonly object Lock = new object();
-        public static List<Question> Questions = new List<Question>()
-        { 
-            new Question("Two days ago, I was 25 years old, and next year I will be 28. What day is my birthday?", new List<string> { "A) January 1", "B) February 29", "C) December 30", "D) December 31" }, "D"),
-            new Question("You are running a race and you overtake the person in second place. What place are you in now?", new List<string> { "A) 1st", "B) 2nd", "C) 3rd", "D) Last" }, "B"),
-            new Question("A man builds a house with four sides of rectangular construction. Each side has a southern exposure. A bear walks by the house. What color is the bear?", new List<string> { "A) Black", "B) Brown", "C) White", "D) Grey"}, "C"), 
-            new Question("Mary's father has 5 daughters: Chacha, Cheche, Chichi, Chocho, and...? What is the fifth daughter's name?",new List<string> { "A) Chuchu", "B) Mary", "C) Anna", "D) Lily" }, "B"),
-            new Question("A man is trapped in a room with only two possible exits: a door made of magnifying glasses that will fry anyone instantly when the sun shines, and a door with a fire-breathing dragon. How does he escape?",new List<string> { "A) He waits until nightfall to go through the glass door", "B) He fights the dragon", "C) He breaks the magnifying glass with a rock", "D) He cannot escape" }, "A") 
-        };
+        static readonly CancellationTokenSource s_cts = new CancellationTokenSource();
+        private readonly MultiplayerGameDbContext _db;
+        public QuestionsGame(MultiplayerGameDbContext db)
+        {
+            _db = db;
+        }
 
         public Random Random = new Random();
         public static List<Player> userData = new List<Player>();
-        public static Dictionary<string, Players> groups = new Dictionary<string, Players>();
+        public static Dictionary<string, Players> _groups = new Dictionary<string, Players>();
         private string GameDetails = @"C:\Users\Admin\Desktop\QuizGame\Game.txt";
         private string JsonString = "";
-        public async Task CleanUserData(Player user)
-        {
-            var group = groups[user.GroupName];
-            string groupName = user.GroupName;
-            if (user != null)
-            {
-                user.Score = 0;
-                user.CurrentQuestion = 0;
-                user.Answers.Clear();
-                user.HasPair = false;
-                user.IsLost = false;
-                user.IsWon = false;
-                if (group.Player1.Username == user.Username)
-                {
-                    group.Player1.GroupName = null;
-                }
-                else
-                {
-                    group.Player2.GroupName = null;
-                }
-                if (group.Player1.GroupName == null && group.Player2.GroupName == null)
-                {
-                    groups.Remove(groupName);
-                }
-            }
-        }
-
-        public async Task StartAgain(Player user)
-        {
-            var currentUser = userData.First(userD => userD.Username == user.Username);
-            await CleanUserData(currentUser);
-            await FindPair(currentUser);
-        }
+        
         public void PrintData()
         {
-            JsonString = JsonSerializer.Serialize(groups);
+            JsonString = JsonSerializer.Serialize(Groups);
             File.AppendAllText(GameDetails, JsonString + Environment.NewLine + Environment.NewLine);
         }
-        public async Task<bool> RegisterUser(Player user)
+
+        public async Task JoinGroup(int quizId)
         {
+            var userId = Context.UserIdentifier;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                await Clients.Caller.SendAsync("JoinGroupFailed", "You must log in first.");
+                return;
+            }
+
+            var quiz = await _db.Quizzes.FirstOrDefaultAsync(q => q.Id == quizId);
+
+            if (quiz == null)
+            {
+                await Clients.Caller.SendAsync("JoinGroupFailed", "Quiz not found.");
+                return;
+            }
+
+            if (quiz.StartDate > DateTime.UtcNow)
+            {
+                await Clients.Caller.SendAsync("QuizNotStarted", new
+                {
+                    Message = "The quiz has not started yet.",
+                    StartDate = quiz.StartDate
+                });
+
+                return;
+            }
+
+            var isRegistered = await _db.QuizGroupMembers.AnyAsync(m => m.QuizId == quizId && m.UserId == userId);
+
+            if (!isRegistered)
+            {
+                await Clients.Caller.SendAsync("JoinGroupFailed", "You must register for this quiz first.");
+                return;
+            }
+
+            var groupName = "quiz-" + quiz.Id;
+            var username = Context.User?.Identity?.Name ?? "Unknown";
+
+            await Groups.AddToGroupAsync(Context.ConnectionId, groupName);
 
             lock (Lock)
             {
-                Player? currentUser = null;
-
-                currentUser = userData.FirstOrDefault(userD => userD.Username == user.Username);
-
-                if (currentUser == null)
+                if (!_groups.ContainsKey(groupName))
                 {
-                    user.ConnectionID = Context.ConnectionId;
-                    userData.Add(user);
-                    PrintData();
-                    currentUser = userData.FirstOrDefault(userD => userD.Username == user.Username);
-                    FindPair(currentUser).GetAwaiter().GetResult();
-                    return true;
+                    _groups[groupName] = new Players();
+                }
+
+                var player = _groups[groupName].Users.FirstOrDefault(p => p.UserId == userId);
+
+                if (player == null)
+                {
+                    _groups[groupName].Users.Add(new Player
+                    {
+                        UserId = userId,
+                        Username = username,
+                        QuizId = quiz.Id,
+                        GroupName = groupName,
+                        ConnectionID = Context.ConnectionId
+                    });
                 }
                 else
                 {
-                    Clients.Caller.SendAsync("UserWarning", "User already exists.");
-                    return false;
+                    player.ConnectionID = Context.ConnectionId;
                 }
             }
-            
+
+            await Clients.Group(groupName).SendAsync("PlayersUpdated", GetGroupPlayers(groupName));
+
+            await Clients.Caller.SendAsync("JoinGroupSuccessful", new
+            {
+                GroupId = quiz.Id,
+                QuizId = quiz.Id,
+                GroupName = groupName,
+                Topic = quiz.Topic,
+                StartDate = quiz.StartDate
+            });
         }
 
-
-        public async Task<bool> FindPair(Player currentUser)
+        public List<object> GetGroupPlayers(string groupName)
         {
-            string? groupName = null;
+            lock (Lock)
+            {
+                if (!_groups.TryGetValue(groupName, out var group))
+                    return new List<object>();
 
-            await Clients.Caller.SendAsync("PairLookUp", "Looking for pair.");
+                return group.Users.Select(p => (object)new
+                {
+                    p.UserId,
+                    p.Username
+                }).ToList();
+            }
+        }
+        public async Task RequestQuestion()
+        {
+            var userId = Context.UserIdentifier;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                await Clients.Caller.SendAsync("QuestionError", "You must log in first.");
+                return;
+            }
+
+            Player? player = null;
+
+            lock (Lock)
+            {
+                foreach (var group in _groups.Values)
+                {
+                    player = group.Users.FirstOrDefault(p => p.UserId == userId && p.ConnectionID == Context.ConnectionId);
+
+                    if (player != null)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            if (player == null)
+            {
+                await Clients.Caller.SendAsync("QuestionError", "You have not joined a quiz.");
+                return;
+            }
+
+            if (player.IsFinished)
+            {
+                await Clients.Caller.SendAsync("QuestionError", "You have already finished the quiz.");
+                return;
+            }
+
+            var answeredQuestionIds = player.Answers.Keys.ToList();
+
+            var question = await _db.Questions.Include(q => q.QuestionOptions).Where(q => q.QuizId == player.QuizId && !q.IsAdditional && !answeredQuestionIds.Contains(q.Id)).OrderBy(q => q.Id).FirstOrDefaultAsync();
+
+            if (question == null)
+            {
+                lock (Lock) 
+                { 
+                    player.IsFinished = true;
+                }
+                await FinishQuiz(player.GroupName);
+                await Clients.Caller.SendAsync("WaitingForOthers");
+                return;
+            }
+
+            lock (Lock)
+            {
+                player.CurrentQuestion = question.Id;
+            }
+
+            await Clients.Caller.SendAsync("ReceiveQuestion", new
+            {
+                question.Id,
+                question.Text,
+                question.Time,
+                question.Type,
+                Options = question.QuestionOptions
+                    .Select(o => o.OptionText)
+                    .ToList()
+            });
+        }
+
+        public async Task<bool> SendAndCheckAnswer(string answer)
+        {
+            var userId = Context.UserIdentifier;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(answer))
+            {
+                return false;
+            }
+
+            Player? currentUser = null;
+
+            lock (Lock)
+            {
+                foreach (var group in _groups.Values)
+                {
+                    currentUser = group.Users.FirstOrDefault(p => p.UserId == userId && p.ConnectionID == Context.ConnectionId);
+
+                    if (currentUser != null)
+                    { 
+                        break;
+                    }
+                }
+            }
 
             if (currentUser == null)
             {
-                return false;
-            }
-            if (currentUser.HasPair == true)
-            {
+                await Clients.Caller.SendAsync("Warning", "Player not found.");
                 return false;
             }
 
-
-            if (currentUser.HasPair == false)
+            if (currentUser.IsFinished || currentUser.CurrentQuestion == 0)
             {
-                var pair = userData.FirstOrDefault(player => player != currentUser && !player.HasPair);
-
-                if (pair != null)
-                {
-                    groupName = currentUser.Username + pair.Username;
-                    currentUser.GroupName = groupName;
-                    groups.Add(groupName, new Players(currentUser, pair));
-                    PrintData();
-                    currentUser.HasPair = true;
-                    pair.HasPair = true;
-                    pair.GroupName = groupName;
-                }
-
-                if (currentUser.GroupName != null && groups.TryGetValue(currentUser.GroupName, out var players))
-                {
-                    await Clients.Client(players.Player1.ConnectionID)
-                        .SendAsync("PairFound", $"Your pair is {players.Player2.Username}");
-                    PrintData();
-                    await RequestQuestion(players.Player1);
-
-                    await Clients.Client(players.Player2.ConnectionID)
-                        .SendAsync("PairFound", $"Your pair is {players.Player1.Username}");
-                    PrintData();
-                    await RequestQuestion(players.Player2);
-
-                    return true;
-                }
-            }
-
-            return false;
-        }
-        public async Task<bool> RequestQuestion(Player user)
-        {
-            if (user == null)
-            {
-                await Clients.Caller.SendAsync("Warning", "User not found.");
-
                 return false;
             }
-            else
-            {
-                if (user.Answers.Count < Questions.Count)
-                {
-                    bool isShowed = false;
 
-                    while (!isShowed)
-                    {
-                        int question = Random.Next(0, 5);
-                        if (!user.Answers.ContainsKey(question))
-                        {
-                            await Clients.Client(user.ConnectionID).SendAsync("ShowQuestion", Questions[question].Text, Questions[question].Options);
-                            user.CurrentQuestion = question;
-                            isShowed = true;
-                        }
-                    }
-                    
+            int questionId = currentUser.CurrentQuestion;
+
+            lock (Lock)
+            {
+                if (currentUser.Answers.ContainsKey(questionId))
+                { 
+                    return false;
                 }
             }
+
+            var correctAnswer = await _db.Questions.Where(q => q.Id == questionId && q.QuizId == currentUser.QuizId).Select(q => q.Correct).FirstOrDefaultAsync();
+
+            if (correctAnswer == null)
+            {
+                return false;
+            }
+
+            bool isTimeout = answer == "Timeout";
+
+            bool isCorrect = !isTimeout && correctAnswer.Equals(answer, StringComparison.OrdinalIgnoreCase);
+
+            var quizAnswer = new QuizAnswer
+            {
+                UserId = userId,
+                QuizId = currentUser.QuizId,
+                QuestionId = questionId,
+                Answer = isTimeout ? null : answer,
+                IsCorrect = isCorrect,
+                IsTimeout = isTimeout,
+                SubmittedAt = DateTime.UtcNow
+            };
+
+            _db.QuizAnswers.Add(quizAnswer);
+            await _db.SaveChangesAsync();
+
+            lock (Lock)
+            {
+                if (currentUser.Answers.ContainsKey(questionId))
+                {
+                    return false;
+                }
+
+                currentUser.Answers.Add(questionId, isTimeout ? "Timeout" : answer);
+
+                if (isCorrect)
+                {
+                    currentUser.Score++;
+                }
+            }
+
+            await Clients.Caller.SendAsync("ShowScore", isCorrect, currentUser.Score);
+
+            await RequestQuestion();
+
             return true;
         }
 
-        public async Task<bool> SendAndCheckAnswer(Player user, string answer)
+        private async Task FinishQuiz(string groupName)
         {
-            if (answer == null || user == null)
+            if (!_groups.TryGetValue(groupName, out var group))
             {
-                return false;
+                return;
+            }
+            var players = group.Users;
+
+            if (!players.Any() || players.Any(p => !p.IsFinished))
+            {
+                return;
             }
 
-            var currentUser = userData.First(userD => userD.Username == user.Username);
-           
-            var correctAnswer = Questions[currentUser.CurrentQuestion].Correct;
+            int highestScore = players.Max(p => p.Score);
 
-            if (correctAnswer.Equals(answer, StringComparison.InvariantCultureIgnoreCase))
+            var winners = players.Where(p => p.Score == highestScore).ToList();
+
+            if (winners.Count == 1)
             {
-                currentUser.Score++;
-                currentUser.Answers.Add(currentUser.CurrentQuestion, answer);
-                await Clients.Caller.SendAsync("ShowScore", true, currentUser.Score);
-                var isCompared = await CompareUsers(currentUser.GroupName);
-                if (isCompared && currentUser.HasFinished == false)
-                {
-                    PrintData();
-                    await RequestQuestion(currentUser);
-                }
-                return true;
-            }
-            else
-            {
-                if (currentUser.Username == groups[currentUser.GroupName].Player1.Username)
-                {
-                    groups[currentUser.GroupName].Player2.IsWon = true;
-                }
-                else
-                {
-                    groups[currentUser.GroupName].Player1.IsWon = true;
-                }
-                await Clients.Caller.SendAsync("ShowScore", false, currentUser.Score);
-                await CompareUsers(currentUser.GroupName);
-                return false;
-            }
-
-        }
-
-        public async Task<bool> CompareUsers(string? groupName)
-        {
-            if (groupName != null)
-            {
-                var containsGroup = groups.ContainsKey(groupName);
-
-                if (containsGroup)
-                {
-                    if (!groups[groupName].Player1.HasFinished)
+                var results = players
+                    .OrderByDescending(p => p.Score)
+                    .Select((p, index) => new
                     {
-                        if(await Compare(groups[groupName].Player1, groups[groupName].Player2))
-                        {
-                            return true;
-                        }
-                    }
-                    if (!groups[groupName].Player2.HasFinished)
+                        p.UserId,
+                        p.Username,
+                        Place = index + 1,
+                        p.Score
+                    })
+                    .ToList();
+
+                var quizId = players.First().QuizId;
+                var quiz = await _db.Quizzes.FirstOrDefaultAsync(q => q.Id == quizId);
+
+                if (quiz != null && quiz.EndDate > DateTime.UtcNow)
+                {
+                    quiz.EndDate = DateTime.UtcNow;
+                    await _db.SaveChangesAsync();
+                }
+
+                await Clients.Group(groupName).SendAsync("QuizCompleted", new
+                {
+                    Results = results,
+                    Winner = winners[0].Username
+                });
+
+                lock (Lock) 
+                { 
+                    _groups.Remove(groupName);
+                }
+                return;
+            }
+
+            var tieQuizId = players.First().QuizId;
+
+            var answeredByWinners = winners.SelectMany(w => w.Answers.Keys).ToList();
+
+            bool hasBreak = await _db.Questions.AnyAsync(q => q.QuizId == tieQuizId && q.IsAdditional && !answeredByWinners.Contains(q.Id));
+
+            if (!hasBreak)
+            {
+                var tieQuiz = await _db.Quizzes.FirstOrDefaultAsync(q => q.Id == tieQuizId);
+
+                if (tieQuiz != null && tieQuiz.EndDate > DateTime.UtcNow)
+                {
+                    tieQuiz.EndDate = DateTime.UtcNow;
+                    await _db.SaveChangesAsync();
+                }
+
+                await Clients.Group(groupName).SendAsync("QuizCompleted", new
+                {
+                    Results = players.OrderByDescending(p => p.Score).Select((p, i) => new { p.UserId, p.Username, Place = i + 1, p.Score }).ToList(),
+                    Winners = winners.Select(p => new { p.UserId, p.Username, p.Score }).ToList()
+                });
+
+                lock (Lock) 
+                {
+                    _groups.Remove(groupName);
+                }
+                return;
+            }
+
+            foreach (var player in winners)
+            {
+                player.IsFinished = false;
+            }
+
+            await Clients.Group(groupName).SendAsync("NewGameStartedForWinners", new
+            {
+                Players = winners.Select(p => new
+                {
+                    p.Username,
+                    p.Score
+                })
+            });
+        }
+
+        public async Task RequestQuestionForWinners()
+        {
+            var userId = Context.UserIdentifier;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                await Clients.Caller.SendAsync("QuestionError", "You must log in first.");
+                return;
+            }
+
+            Player? player = null;
+
+            lock (Lock)
+            {
+                foreach (var group in _groups.Values)
+                {
+                    player = group.Users.FirstOrDefault(p => p.UserId == userId && p.ConnectionID == Context.ConnectionId);
+
+                    if (player != null)
                     {
-
-                        if (await Compare(groups[groupName].Player2, groups[groupName].Player1))
-                        {
-                            return true;
-                        }
+                        break;
                     }
-
-                    return true;
                 }
             }
-            return false;
-        }
 
-        public async Task<bool> Compare(Player player1, Player player2)
-        {
-            if (player2.IsWon)
+            if (player == null)
             {
-                await Clients.Caller.SendAsync("GameFinished", "You Lost");
-                player1.IsLost = true;
-                player2.IsWon = false;
-                return true;
+                await Clients.Caller.SendAsync("QuestionError", "You have not joined a quiz.");
+                return;
             }
-            else if (player2.IsLost)
+
+            if (player.IsFinished)
             {
-                await Clients.Caller.SendAsync("WhoWon", "You Won");
-                player1.IsWon = true;
-                return true;
+                await Clients.Caller.SendAsync("QuestionError", "You have already finished the quiz.");
+                return;
             }
-            else if (player1.Answers.Count == Questions.Count)
+
+            var answeredQuestionIds = player.Answers.Keys.ToList();
+
+            var question = await _db.Questions.Include(q => q.QuestionOptions).Where(q => q.QuizId == player.QuizId && q.IsAdditional && !answeredQuestionIds.Contains(q.Id)).OrderBy(q => q.Id).FirstOrDefaultAsync();
+
+            if (question == null)
             {
-                await Clients.Caller.SendAsync("WhoWon", "You Won");
-                player1.IsWon = true;
-                return true;
+                lock (Lock)
+                {
+                    player.IsFinished = true;
+                }
+                await FinishQuiz(player.GroupName);
+                await Clients.Caller.SendAsync("WaitingForOthers");
+                return;
             }
-            return false;
+
+            lock (Lock)
+            {
+                player.CurrentQuestion = question.Id;
+            }
+
+            await Clients.Caller.SendAsync("ReceiveQuestion", new
+            {
+                question.Id,
+                question.Text,
+                question.Time,
+                question.Type,
+                Options = question.QuestionOptions
+                    .Select(o => o.OptionText)
+                    .ToList()
+            });
         }
-        
     }
 }
