@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Sever
+namespace Sever.Models
 {
     public class CreateQuizRequestModel
     {

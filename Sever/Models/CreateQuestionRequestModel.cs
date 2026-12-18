@@ -1,7 +1,7 @@
 ﻿using Sever.Enums;
 using System.ComponentModel.DataAnnotations;
 
-namespace Sever
+namespace Sever.Models
 {
     public class CreateQuestionRequestModel
     {
@@ -11,7 +11,7 @@ namespace Sever
         [Required]
         public QuestionType Type { get; set; }
 
-        public List<string>? Options { get; set; }
+        public List<string> Options { get; set; }
 
         [Required]
         public bool IsAdditional { get; set; }

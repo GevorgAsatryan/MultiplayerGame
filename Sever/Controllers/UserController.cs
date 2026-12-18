@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Sever.Services;
 using Microsoft.EntityFrameworkCore;
+using Sever.Models;
 
 namespace Sever.Controllers
 {

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Sever.Enums;
 using Sever.Services;
 using Microsoft.EntityFrameworkCore;
+using Sever.Models;
 
 namespace Sever.Controllers
 {

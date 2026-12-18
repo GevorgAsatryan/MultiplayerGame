@@ -1,4 +1,4 @@
-﻿namespace Sever
+﻿namespace Sever.Models
 {
     public class PlayerRegisterRequestModel
     {

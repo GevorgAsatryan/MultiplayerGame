@@ -1,11 +1,10 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Sever
+namespace Sever.Models
 {
-    public class RegisterUserRequestModel
+    public class GetAdminRegisterRequestModel
     {
         [Required]
-        [StringLength(30, MinimumLength = 3)]
         public string Username { get; set; }
 
         [Required]
@@ -13,7 +12,7 @@ namespace Sever
         public string Email { get; set; }
 
         [Required]
-        [MinLength(6)]
+        [DataType(DataType.Password)]
         public string Password { get; set; }
     }
 }
