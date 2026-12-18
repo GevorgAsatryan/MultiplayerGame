@@ -1,18 +1,13 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Sever
+namespace Sever.Models
 {
-    public class GetAdminRegisterRequestModel
+    public class GetAdminLoginRequestModel
     {
         [Required]
-        public string Username { get; set; }
-
-        [Required]
-        [EmailAddress]
         public string Email { get; set; }
 
         [Required]
-        [DataType(DataType.Password)]
         public string Password { get; set; }
     }
 }
